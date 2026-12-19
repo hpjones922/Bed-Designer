@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Bed Designer" />
+<meta name="theme-color" content="#1C2B36" />
+<title>Bed Designer</title>
+<meta name="claude:search" content="An installable, offline landscape bed designer. You photograph or upload a garden bed, trace its outline, set its size, sun hours, soil and style, and it lays out zone 7b plants in back, middle and front rows over the photo and on a scaled top-down plan, with a plant list, mulch estimate and saved jobs. Slate header with a green stripe, white panels, like a planting plan or garden layout tool." />
+<style>
+  :root{
+    color-scheme:light;
+    --bg:#EEF1F4; --panel:#FFFFFF; --ink:#16222C; --sub:#5A6B78;
+    --line:#CBD5DD; --plate:#1C2B36;
+    --leaf:#3F7D3A; --leaf-soft:#E6F0E2; --accent:#6FAE4E;
+    --warn:#B5641C; --warn-soft:#FBEFE2; --bad:#C0392B;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;min-width:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.45; padding:0 0 48px; overflow-x:clip;
+  }
+  header{background:var(--plate);color:#E9EEF2;padding:20px 18px 16px;border-bottom:4px solid var(--accent)}
+  .plate{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px}
+  .plate h1{font-size:clamp(20px,4vw,28px);font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+  .plate .model{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:#9FB3C0;letter-spacing:.12em}
+
+  .tabBar{max-width:1180px;margin:14px auto 0;padding:0 14px;display:flex;gap:8px;flex-wrap:wrap}
+  .tabBar button{padding:10px 18px;border-radius:8px 8px 0 0;border:1px solid var(--line);border-bottom:none;
+    background:#E3E8EC;color:var(--sub);font-weight:700;font-size:14px;cursor:pointer;min-height:44px}
+  .tabBar button.on{background:var(--panel);color:var(--ink);border-bottom:2px solid var(--panel);margin-bottom:-1px}
+  .tabBar .cnt{display:inline-block;min-width:18px;padding:1px 5px;margin-left:6px;border-radius:9px;
+    background:var(--plate);color:#fff;font-size:11px;font-family:ui-monospace,Menlo,Consolas,monospace}
+
+  main{max-width:1180px;margin:0 auto;padding:16px 14px 0;border-top:1px solid var(--line);display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+  #view-design{grid-template-areas:"photo" "stage" "site" "style" "plan" "list"}
+  @media(min-width:960px){
+    #view-design{grid-template-columns:400px minmax(0,1fr);align-items:start;
+      grid-template-areas:"photo stage" "site stage" "style plan" "style list" ". list"}
+  }
+  .a-photo{grid-area:photo}.a-stage{grid-area:stage}.a-site{grid-area:site}.a-style{grid-area:style}.a-plan{grid-area:plan}.a-list{grid-area:list}
+  .hide{display:none !important}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .panel h2{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sub);padding:12px 16px 0;display:flex;gap:8px;align-items:center}
+  .panel h2 .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--plate);color:#fff;font-size:11px;letter-spacing:0}
+  .panel .body{padding:10px 16px 16px}
+  .field{margin-top:12px}
+  .field > label,.lbl{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+  .hint{font-size:12px;color:var(--sub);margin-top:4px}
+  select,input[type=number],input[type=text],input[type=search]{
+    width:100%;padding:9px 10px;font-size:16px;border:1px solid var(--line);border-radius:7px;background:#FAFBFC;color:var(--ink);min-height:44px}
+  select:focus,input:focus,button:focus-visible,canvas:focus-visible{outline:2px solid var(--leaf);outline-offset:1px}
+  input[type=range]{width:100%;accent-color:var(--leaf);min-height:32px}
+  .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .check{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin-top:10px;min-height:32px}
+  .check input{width:20px;height:20px;accent-color:var(--leaf)}
+
+  .btn{padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .btn:hover{border-color:var(--leaf)}
+  .btn.pri{background:var(--plate);color:#fff;border-color:var(--plate)}
+  .btn.pri:hover{background:#2A3F4E}
+  .btn.go{background:var(--leaf);color:#fff;border-color:var(--leaf)}
+  .btn.go:hover{background:#346B30}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .btns .btn{flex:1 1 auto}
+  label.btn input{display:none}
+
+  .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:10px}
+  .seg button{flex:1;padding:9px 6px;font-size:13px;font-weight:700;border:none;cursor:pointer;background:#FAFBFC;color:var(--sub);min-height:44px}
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button.on{background:var(--plate);color:#fff}
+
+  .stageWrap{position:relative;margin-top:10px;border-radius:8px;overflow:hidden;background:#DDE4E9;border:1px solid var(--line)}
+  #stage,#plan{display:block;width:100%;height:auto;touch-action:manipulation;cursor:crosshair}
+  #stage.drawing{touch-action:none}
+  .lightRead{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--leaf-soft);font-size:14px}
+  .lightRead b{color:var(--leaf)}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .chip{padding:7px 11px;border-radius:18px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:600;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+  .chip i{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.2)}
+  .chip.fav{border-color:var(--leaf);background:var(--leaf-soft)}
+  .chip.fav::after{content:"✓";color:var(--leaf)}
+  .chip.avo{border-color:var(--bad);background:#FBE9E7;text-decoration:line-through}
+
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  @media(max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .stat{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#FAFBFC}
+  .stat .tag{font-size:12px;color:var(--sub);font-weight:600}
+  .stat .big{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(20px,4.5vw,26px);font-weight:700}
+  .stat .unit{font-size:12px;color:var(--sub)}
+
+  .plantRow{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:10px 0;border-bottom:1px solid #E7ECF0}
+  .plantRow:last-child{border-bottom:none}
+  .num{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+  .plantRow .nm b{font-size:14.5px}
+  .plantRow .nm .sci{font-size:12px;color:var(--sub);font-style:italic}
+  .plantRow .meta{font-size:12.5px;color:var(--sub);margin-top:2px}
+  .plantRow .qty{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:18px;text-align:right}
+  .plantRow .qty span{display:block;font-size:11px;color:var(--sub);font-weight:600}
+  .plantRow .swap{grid-column:2 / 4}
+  .plantRow .swap select{font-size:14px;padding:6px 8px;min-height:38px}
+  .badge{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:9px;margin-right:4px;border:1px solid var(--line);color:var(--sub);background:#fff}
+  .badge.nat{color:var(--leaf);border-color:#B8D4AE}
+  .badge.mar{color:var(--warn);border-color:#E9C9A6;background:var(--warn-soft)}
+  .roleHead{font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--sub);margin-top:14px}
+  .warnBox{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--warn-soft);color:#6E3C10;font-size:13.5px}
+  .note{font-size:12px;color:var(--sub);padding:12px 16px;border-top:1px dashed var(--line)}
+
+  .selCard{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:9px;background:#FAFBFC}
+  .selCard .head{display:flex;gap:10px;align-items:center}
+  .selCard .head b{font-size:15px}
+
+  .saveRow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .saveRow input{flex:1 1 180px}
+  .job{display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#FAFBFC;flex-wrap:wrap}
+  .job img{width:84px;height:60px;object-fit:cover;border-radius:6px;background:#DDE4E9;flex:none}
+  .job .nm{flex:1 1 140px}
+  .job .nm b{font-size:14.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .job .nm span{font-size:12px;color:var(--sub);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .job .btn{padding:8px 11px;min-height:40px;font-size:13px}
+  .msg{font-size:13px;color:var(--leaf);margin-top:8px;min-height:1em}
+  .msg.err{color:var(--bad)}
+
+  .lib{display:grid;gap:8px;margin-top:12px}
+  .libItem{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#FAFBFC;display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:4px 10px;align-items:start}
+  .libItem .dot{width:14px;height:14px;border-radius:50%;margin-top:4px;border:1px solid rgba(0,0,0,.2)}
+  .libItem .fit{font-size:12px;font-weight:700;white-space:nowrap}
+  .fit.ok{color:var(--leaf)} .fit.marginal{color:var(--warn)} .fit.no{color:var(--sub)}
+  details.add{margin-top:14px;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#FAFBFC}
+  details.add summary{font-weight:700;cursor:pointer;min-height:32px}
+
+  @media print{
+    header,.tabBar,.a-photo,.a-site,.a-style,.seg,.btns,.saveRow,.swap,#selCard,.toolRow{display:none !important}
+    main{display:block;border:none} .panel{break-inside:avoid;margin-bottom:12px;border:none}
+    body{background:#fff}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="plate">
+    <h1>Bed Designer</h1>
+    <span class="model">ZONE 7B · PHOTO TO PLANTING PLAN</span>
+  </div>
+</header>
+
+<nav class="tabBar" aria-label="Pages">
+  <button id="tabDesign" class="on" type="button">Design</button>
+  <button id="tabPlants" type="button">Plants</button>
+  <button id="tabJobs" type="button">Saved Jobs<span class="cnt" id="jobCnt">0</span></button>
+</nav>
+
+<!-- ================= DESIGN ================= -->
+<main id="view-design">
+  <section class="panel a-photo">
+    <h2><span class="n">1</span>Photo</h2>
+    <div class="body">
+      <div class="btns">
+        <label class="btn pri">Take photo<input type="file" id="camIn" accept="image/*" capture="environment" /></label>
+        <label class="btn">Upload photo<input type="file" id="fileIn" accept="image/*" /></label>
+        <button class="btn" id="noPhoto" type="button">No photo</button>
+      </div>
+      <div class="hint">Stand back so the whole bed is in frame, from the side you view it. The photo is only a backdrop for tracing; it stays on this device.</div>
+    </div>
+  </section>
+
+  <section class="panel a-stage">
+    <h2><span class="n">2</span>Outline and size</h2>
+    <div class="body">
+      <div class="seg" role="group" aria-label="Tool">
+        <button id="mOutline" class="on" type="button">Outline</button>
+        <button id="mCorners" type="button">Ground corners</button>
+        <button id="mPlants" type="button">Plants</button>
+      </div>
+      <div class="stageWrap"><canvas id="stage" tabindex="0" aria-label="Photo with bed outline and plants"></canvas></div>
+      <div class="hint" id="modeHint"></div>
+      <div class="btns toolRow" id="outlineTools">
+        <button class="btn" id="undoPt" type="button">Undo point</button>
+        <button class="btn" id="rectOut" type="button">Rectangle</button>
+        <button class="btn" id="clearOut" type="button">Clear outline</button>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="L">Length along the front (ft)</label><input type="number" id="L" inputmode="decimal" min="2" max="200" step="0.5" /></div>
+        <div class="field"><label for="D">Depth, back to front (ft)</label><input type="number" id="D" inputmode="decimal" min="1" max="60" step="0.5" /></div>
+      </div>
+      <div class="hint">These are the size of the ground rectangle under Ground corners. By default that rectangle is the box around your outline, so enter the bed's overall length and depth.</div>
+      <div class="field">
+        <label for="backdrop">What is behind the bed?</label>
+        <select id="backdrop">
+          <option value="wall">House, wall or fence along the back</option>
+          <option value="open">Open, viewed from the front</option>
+          <option value="island">Island, viewed from all sides</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel a-site">
+    <h2><span class="n">3</span>Site</h2>
+    <div class="body">
+      <div class="field">
+        <label for="sunHrs">Direct sun on the bed: <span id="sunVal"></span></label>
+        <input type="range" id="sunHrs" min="0" max="12" step="0.5" />
+      </div>
+      <div class="field">
+        <label for="sunWhen">When it gets that sun</label>
+        <select id="sunWhen">
+          <option value="morning">Mostly morning</option>
+          <option value="afternoon">Mostly afternoon</option>
+          <option value="all">Spread through the day</option>
+          <option value="dappled">Filtered through trees</option>
+        </select>
+      </div>
+      <div class="lightRead" id="lightRead"></div>
+      <div class="row2">
+        <div class="field"><label for="soil">Soil</label>
+          <select id="soil"><option value="c">Clay</option><option value="l">Loam</option><option value="s">Sandy</option></select></div>
+        <div class="field"><label for="moist">Moisture</label>
+          <select id="moist"><option value="d">Dry</option><option value="m">Average</option><option value="w">Wet or slow to drain</option></select></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="facing">Bed faces</label>
+          <select id="facing"><option>North</option><option>East</option><option>South</option><option>West</option></select></div>
+        <div class="field"><label for="maxH">Height limit (ft)</label><input type="number" id="maxH" inputmode="decimal" min="0" max="30" step="0.5" placeholder="None" /></div>
+      </div>
+      <div class="hint">Use the height limit for beds under windows.</div>
+      <label class="check"><input type="checkbox" id="deerOnly" />Deer-resistant plants only</label>
+    </div>
+  </section>
+
+  <section class="panel a-style">
+    <h2><span class="n">4</span>Style</h2>
+    <div class="body">
+      <div class="field"><label for="theme">Style</label><select id="theme"></select>
+        <div class="hint" id="themeBlurb"></div></div>
+      <div class="row2">
+        <div class="field"><label for="maint">Care level</label>
+          <select id="maint"><option value="1">Low only</option><option value="2">Low to medium</option><option value="3">Any</option></select></div>
+        <div class="field"><label for="fill">Spacing</label>
+          <select id="fill"><option value="std">Standard</option><option value="quick">Fills in faster</option><option value="roomy">Roomy</option></select></div>
+      </div>
+      <div class="field">
+        <label for="evShare">Evergreen share: <span id="evVal"></span> <button type="button" class="chip" id="evReset" style="min-height:28px;padding:2px 9px;margin-left:4px">Style default</button></label>
+        <input type="range" id="evShare" min="0" max="100" step="5" />
+      </div>
+      <div class="field"><span class="lbl">Bloom colors (tap once to favor, twice to avoid)</span><div class="chips" id="colorChips"></div></div>
+      <label class="check"><input type="checkbox" id="nativePref" />Prefer natives</label>
+      <label class="check"><input type="checkbox" id="accent" />Corner accent (small tree or column)</label>
+      <label class="check"><input type="checkbox" id="useMine" />Include my plants</label>
+      <div class="btns">
+        <button class="btn go" id="genBtn" type="button">Design my bed</button>
+        <button class="btn" id="regenBtn" type="button">Try another</button>
+      </div>
+      <div class="msg" id="genMsg"></div>
+      <details class="add" id="aiBox">
+        <summary>Design with Claude instead (copy and paste)</summary>
+        <div class="hint">Optional and needs the internet. The app writes a prompt from your bed's size, outline, sun, soil and style. You paste it into the Claude app with your photo, then paste Claude's answer back here. No account or key is stored in this app.</div>
+        <div class="btns"><button class="btn pri" id="aiCopy" type="button">1. Copy prompt for Claude</button></div>
+        <textarea id="aiPrompt" class="hide" rows="6" readonly aria-label="Prompt for Claude" style="width:100%;font-size:13px;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:7px"></textarea>
+        <div class="hint">2. In the Claude app, attach your bed photo and paste the prompt.</div>
+        <div class="field"><label for="aiAnswer">3. Paste Claude's answer</label>
+          <textarea id="aiAnswer" rows="5" placeholder="Paste the whole answer here" style="width:100%;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:7px"></textarea></div>
+        <div class="btns"><button class="btn go" id="aiApply" type="button">Draw Claude's design</button></div>
+        <div class="msg" id="aiMsg"></div>
+      </details>
+    </div>
+  </section>
+
+  <section class="panel a-plan">
+    <h2><span class="n">5</span>Top-down plan</h2>
+    <div class="body">
+      <div class="stageWrap"><canvas id="plan" aria-label="Top-down plan of the bed, drawn to scale"></canvas></div>
+      <div class="hint">Circles show mature width. Grid squares are 1 ft. Tap a plant here or on the photo to change it.</div>
+      <div class="selCard hide" id="selCard"></div>
+      <div class="field">
+        <label for="addSp">Add a plant</label>
+        <div class="saveRow" style="margin-top:0">
+          <select id="addSp" style="flex:1 1 200px"></select>
+          <button class="btn" id="addBtn" type="button">Tap to place</button>
+        </div>
+        <div class="hint">Added plants are locked: Try another keeps them. Use this for existing plants you are keeping.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel a-list">
+    <h2><span class="n">6</span>Plant list</h2>
+    <div class="body">
+      <div class="stats" id="stats"></div>
+      <div id="warns"></div>
+      <div id="plantList"></div>
+      <div class="field"><label for="jobName">Job name</label>
+        <div class="saveRow" style="margin-top:0">
+          <input type="text" id="jobName" placeholder="e.g. Front foundation bed" />
+          <button class="btn pri" id="saveJob" type="button">Save</button>
+        </div>
+      </div>
+      <div class="btns">
+        <button class="btn" id="imgBtn" type="button">Save image</button>
+        <button class="btn" id="printBtn" type="button">Print</button>
+        <button class="btn" id="newBtn" type="button">New job</button>
+      </div>
+      <div class="msg" id="saveMsg"></div>
+    </div>
+    <div class="note">Spacing, sizes and sun ratings are guides from typical nursery and NC State Extension figures. Check plant tags, and call 811 before you dig.</div>
+  </section>
+</main>
+
+<!-- ================= PLANTS ================= -->
+<main id="view-plants" class="hide">
+  <section class="panel">
+    <h2>Plant library</h2>
+    <div class="body">
+      <div class="row2">
+        <div class="field"><label for="libQ">Search</label><input type="search" id="libQ" placeholder="Name or botanical name" /></div>
+        <div class="field"><label for="libT">Type</label>
+          <select id="libT"><option value="">All types</option><option value="shrub">Shrubs</option><option value="perennial">Perennials</option><option value="grass">Grasses</option><option value="fern">Ferns</option><option value="ground">Groundcovers</option><option value="tree">Small trees</option><option value="columnar">Columns</option></select></div>
+      </div>
+      <label class="check"><input type="checkbox" id="libFit" />Only plants that suit this bed's site</label>
+      <div class="hint" id="libCount"></div>
+      <div class="lib" id="lib"></div>
+
+      <details class="add" id="addMine">
+        <summary>Add my own plant</summary>
+        <div class="field"><label for="mpName">Name</label><input type="text" id="mpName" placeholder="e.g. Existing azalea" /></div>
+        <div class="row2">
+          <div class="field"><label for="mpType">Type</label>
+            <select id="mpType"><option value="shrub">Shrub</option><option value="perennial">Perennial</option><option value="grass">Grass</option><option value="fern">Fern</option><option value="ground">Groundcover</option><option value="tree">Small tree</option></select></div>
+          <div class="field"><label for="mpSun">Sun</label>
+            <select id="mpSun"><option value="full">Full sun</option><option value="part">Part sun</option><option value="shade">Shade</option></select></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="mpH">Mature height (ft)</label><input type="number" id="mpH" inputmode="decimal" min="0.2" step="0.5" /></div>
+          <div class="field"><label for="mpW">Mature width (ft)</label><input type="number" id="mpW" inputmode="decimal" min="0.2" step="0.5" /></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="mpBc">Bloom color</label><select id="mpBc"></select></div>
+          <div class="field"><label for="mpCol">Marker color</label><input type="color" id="mpCol" value="#5E8F4A" style="width:100%;height:44px;border:1px solid var(--line);border-radius:7px" /></div>
+        </div>
+        <label class="check"><input type="checkbox" id="mpEv" />Evergreen</label>
+        <label class="check"><input type="checkbox" id="mpNat" />Native</label>
+        <label class="check"><input type="checkbox" id="mpDr" />Deer resistant</label>
+        <div class="field"><span class="lbl">Fits these styles</span><div class="chips" id="mpStyles"></div></div>
+        <div class="btns"><button class="btn pri" id="mpSave" type="button">Add to my plants</button></div>
+        <div class="msg" id="mpMsg"></div>
+      </details>
+    </div>
+  </section>
+</main>
+
+<!-- ================= JOBS ================= -->
+<main id="view-jobs" class="hide">
+  <section class="panel">
+    <h2>Saved jobs</h2>
+    <div class="body">
+      <div id="jobList"></div>
+      <div class="btns">
+        <button class="btn" id="exportBtn" type="button">Export all to a file</button>
+        <label class="btn">Import a file<input type="file" id="importIn" accept=".json,application/json" /></label>
+      </div>
+      <div class="msg" id="jobMsg"></div>
+    </div>
+    <div class="note">Jobs, photos and your plants are saved on this device. Export a file now and then as a backup; Safari can clear site data for apps that are not added to the Home Screen.</div>
+  </section>
+</main>
+
+<script src="plants.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+<script>
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
